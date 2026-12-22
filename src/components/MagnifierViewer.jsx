@@ -12,43 +12,36 @@ function formatPrice(n) {
   return `$${(n || 0).toLocaleString('es-AR')}`;
 }
 
-// ─── Generador de Marca de Agua Reforzada Anti-IA y Anti-Recorte ─────────────
-// 1) Trama guilloché + red de líneas finas cruzadas de punta a punta sobre toda la foto.
-// 2) Patrón diagonal repetido en letras chicas con la marca "Ciancia Producciones".
-// 3) Marca central principal en letras grandes con el nombre dinámico del álbum (ej. "Desafío Circuito Chico").
+// ─── Generador de Marca de Agua Sutil y Prolija (Fotos, Videos y Galería) ────
+// 1) Entramado diagonal cruzado + ondas guilloché sutiles sobre toda la superficie.
+// 2) Una sola capa limpia en diagonal con "Ciancia Producciones   ·   " bien espaciada.
+// 3) Marca central suave con el nombre dinámico del álbum (ej. "Fiesta del Cordero").
 export function drawWatermarks(ctx, W, H, options = {}) {
   const minDim = Math.min(W, H);
   const diag   = Math.hypot(W, H);
   const rawAlbumTitle = typeof options === 'string'
     ? options
     : (options?.albumTitle || '');
-  const isVideoMode = typeof options === 'object' && Boolean(options?.isVideo);
   const mainCenterText = (rawAlbumTitle || '').trim() || WATERMARK_TEXT;
   const smallDiagonalText = WATERMARK_TEXT;
 
-  // ── 1) Red de líneas finas cruzadas + ondas guilloché de punta a punta ────
+  // ── 1) Entramado diagonal cruzado sutil + ondas guilloché suaves ─────────
   ctx.save();
   ctx.translate(W / 2, H / 2);
 
-  // 1a. Malla diagonal cruzada (+28° y -28°) que cubre el 100% de la superficie
-  // En videos se refuerza la densidad, el contraste y el grosor contra inpainting/borrado por IA
-  const meshStep = isVideoMode
-    ? Math.max(14, Math.round(minDim / 34))
-    : Math.max(24, Math.round(minDim / 22));
+  // 1a. Malla diagonal cruzada (+28° y -28°) en opacidad sutil (0.12 - 0.14)
+  const meshStep = Math.max(26, Math.round(minDim / 20));
   const angles   = [-Math.PI / 6.4, Math.PI / 6.4];
 
   angles.forEach((angle, idx) => {
     ctx.save();
     ctx.rotate(angle);
-    ctx.lineWidth = isVideoMode
-      ? Math.max(1.4, minDim / 380)
-      : Math.max(0.8, minDim / 750);
+    ctx.lineWidth = Math.max(0.8, minDim / 740);
 
     for (let y = -diag; y <= diag; y += meshStep) {
-      // Alternamos trazo claro y trazo oscuro para afectar tanto zonas claras como oscuras
       ctx.strokeStyle = ((Math.round(y / meshStep) + idx) % 2 === 0)
-        ? (isVideoMode ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.11)')
-        : (isVideoMode ? 'rgba(0, 0, 0, 0.26)' : 'rgba(0, 0, 0, 0.09)');
+        ? 'rgba(255, 255, 255, 0.14)'
+        : 'rgba(0, 0, 0, 0.12)';
       ctx.beginPath();
       ctx.moveTo(-diag, y);
       ctx.lineTo(diag, y);
@@ -57,23 +50,16 @@ export function drawWatermarks(ctx, W, H, options = {}) {
     ctx.restore();
   });
 
-  // 1b. Curvas sinusoidales guilloché entrelazadas (dificultan reconstrucción por IA)
+  // 1b. Curvas sinusoidales guilloché muy sutiles
   ctx.save();
   ctx.rotate(-Math.PI / 8);
-  const waveStep = isVideoMode
-    ? Math.max(20, Math.round(minDim / 20))
-    : Math.max(38, Math.round(minDim / 13));
-  const amp      = isVideoMode
-    ? Math.max(8, Math.round(minDim / 48))
-    : Math.max(6, Math.round(minDim / 65));
+  const waveStep = Math.max(42, Math.round(minDim / 12));
+  const amp      = Math.max(6, Math.round(minDim / 65));
   const freq     = (Math.PI * 2) / Math.max(76, Math.round(minDim / 5));
-  ctx.lineWidth  = isVideoMode
-    ? Math.max(1.45, minDim / 360)
-    : Math.max(0.85, minDim / 680);
+  ctx.lineWidth  = Math.max(0.75, minDim / 740);
 
   for (let baseY = -diag; baseY <= diag; baseY += waveStep) {
-    // Onda fase A (blanca)
-    ctx.strokeStyle = isVideoMode ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.10)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.beginPath();
     for (let x = -diag; x <= diag; x += 12) {
       const y = baseY + Math.sin(x * freq) * amp;
@@ -82,8 +68,7 @@ export function drawWatermarks(ctx, W, H, options = {}) {
     }
     ctx.stroke();
 
-    // Onda fase B (contrafase cyan/oscura)
-    ctx.strokeStyle = isVideoMode ? 'rgba(6, 182, 212, 0.22)' : 'rgba(6, 182, 212, 0.06)';
+    ctx.strokeStyle = 'rgba(6, 182, 212, 0.08)';
     ctx.beginPath();
     for (let x = -diag; x <= diag; x += 12) {
       const y = baseY + Math.cos(x * freq) * amp;
@@ -95,124 +80,66 @@ export function drawWatermarks(ctx, W, H, options = {}) {
   ctx.restore();
   ctx.restore();
 
-  // ── 2) Patrón repetido diagonal en letras chicas: "Ciancia Producciones" ───
-  const smallSize = isVideoMode
-    ? Math.max(16, Math.round(minDim / 24))
-    : Math.max(11, Math.round(minDim / 40));
-  ctx.save();
-  ctx.font         = `800 ${smallSize}px "Inter", "Arial Black", sans-serif`;
-  ctx.textAlign    = 'center';
-  ctx.textBaseline = 'middle';
-  if ('letterSpacing' in ctx) {
-    ctx.letterSpacing = `${Math.max(2, Math.round(smallSize * 0.2))}px`;
-  }
-
-  const measured = ctx.measureText(smallDiagonalText).width;
-  const stepX    = isVideoMode
-    ? Math.round(measured * 1.22 + 48)
-    : Math.round(measured * 1.5 + 85);
-  const stepY    = isVideoMode
-    ? Math.round(Math.max(smallSize * 4.8, measured * 0.38))
-    : Math.round(Math.max(smallSize * 7.2, measured * 0.54));
-
-  for (let row = -2; row < H / stepY + 3; row++) {
-    for (let col = -1; col < W / stepX + 2; col++) {
-      const offsetX = (row % 2 === 0) ? 0 : stepX / 2;
-      ctx.save();
-      ctx.translate(col * stepX + offsetX, row * stepY);
-      ctx.rotate(-Math.PI / 6);
-
-      ctx.shadowColor   = isVideoMode ? 'rgba(0, 0, 0, 0.80)' : 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur    = isVideoMode ? 4 : 3;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 1;
-
-      ctx.lineWidth   = Math.max(isVideoMode ? 2.5 : 1.8, smallSize * 0.16);
-      ctx.strokeStyle = isVideoMode ? 'rgba(0, 0, 0, 0.68)' : 'rgba(0, 0, 0, 0.52)';
-      ctx.strokeText(smallDiagonalText, 0, 0);
-
-      ctx.fillStyle = isVideoMode ? 'rgba(255, 255, 255, 0.58)' : 'rgba(255, 255, 255, 0.46)';
-      ctx.fillText(smallDiagonalText, 0, 0);
-      ctx.restore();
-    }
-  }
-  ctx.restore();
-
-  // ── 3) Marca central principal con el nombre del álbum en letras grandes ──
-  let bigSize = isVideoMode
-    ? Math.max(36, Math.round(minDim / 7.2))
-    : Math.max(19, Math.round(minDim / 13));
+  // ── 2) Capa única limpia en diagonal ("Ciancia Producciones ·") + Título central ──
   ctx.save();
   ctx.translate(W / 2, H / 2);
   ctx.rotate(-Math.PI / 6);
   ctx.textAlign    = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.font = `900 ${bigSize}px "Inter", "Arial Black", sans-serif`;
+  // 2a. Patrón diagonal único con espaciado amplio para evitar choques entre palabras
+  const smallSize = Math.max(10, Math.round(minDim / 44));
+  ctx.font = `600 ${smallSize}px "Inter", system-ui, -apple-system, sans-serif`;
   if ('letterSpacing' in ctx) {
-    ctx.letterSpacing = `${Math.max(3, Math.round(bigSize * 0.14))}px`;
+    ctx.letterSpacing = `${Math.max(1, Math.round(smallSize * 0.12))}px`;
   }
 
-  // Ajuste automático de escala si el título del álbum es largo para que luzca centrado sin cortarse
-  const maxCenterWidth = isVideoMode ? diag * 0.84 : diag * 0.74;
-  const measuredCenter = ctx.measureText(mainCenterText).width;
-  if (measuredCenter > maxCenterWidth && measuredCenter > 0) {
-    bigSize = Math.max(isVideoMode ? 22 : 14, Math.floor(bigSize * (maxCenterWidth / measuredCenter)));
-    ctx.font = `900 ${bigSize}px "Inter", "Arial Black", sans-serif`;
-    if ('letterSpacing' in ctx) {
-      ctx.letterSpacing = `${Math.max(2, Math.round(bigSize * 0.12))}px`;
+  const brandWidth = ctx.measureText(smallDiagonalText).width;
+  const gapX       = Math.max(smallSize * 4.5, Math.round(brandWidth * 0.45));
+  const stepX      = Math.round(brandWidth + gapX);
+  const stepY      = Math.max(smallSize * 6.5, Math.round(minDim * 0.16));
+
+  ctx.shadowColor   = 'rgba(0, 0, 0, 0.24)';
+  ctx.shadowBlur    = 3;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle     = 'rgba(255, 255, 255, 0.18)';
+
+  const maxRows = Math.ceil(diag / stepY) + 1;
+  for (let rowIdx = -maxRows; rowIdx <= maxRows; rowIdx++) {
+    // Las filas pasan en +-0.5*stepY, +-1.5*stepY... dejando y = 0 libre para el título central
+    const y = (rowIdx + 0.5) * stepY;
+    const rowOffset = (Math.abs(rowIdx) % 2) * (stepX * 0.5);
+    for (let x = -diag - stepX; x <= diag + stepX; x += stepX) {
+      const drawX = x + rowOffset;
+      ctx.fillText(smallDiagonalText, drawX, y);
+      ctx.fillText('·', drawX + stepX / 2, y);
     }
   }
 
-  // Fajita central translúcida + líneas de guarda paralelas que cruzan todo el torso del corredor
-  const bandHalf = Math.round(bigSize * 1.08);
-  ctx.fillStyle = isVideoMode ? 'rgba(0, 0, 0, 0.24)' : 'rgba(0, 0, 0, 0.16)';
-  ctx.fillRect(-diag, -bandHalf, diag * 2, bandHalf * 2);
-
-  ctx.strokeStyle = isVideoMode ? 'rgba(255, 255, 255, 0.54)' : 'rgba(255, 255, 255, 0.42)';
-  ctx.lineWidth   = Math.max(isVideoMode ? 2.0 : 1.2, minDim / (isVideoMode ? 290 : 420));
-  ctx.beginPath();
-  ctx.moveTo(-diag, -bandHalf);
-  ctx.lineTo(diag, -bandHalf);
-  ctx.moveTo(-diag, bandHalf);
-  ctx.lineTo(diag, bandHalf);
-  ctx.stroke();
-
-  ctx.strokeStyle = isVideoMode ? 'rgba(0, 0, 0, 0.56)' : 'rgba(0, 0, 0, 0.45)';
-  ctx.beginPath();
-  ctx.moveTo(-diag, -bandHalf - 2);
-  ctx.lineTo(diag, -bandHalf - 2);
-  ctx.moveTo(-diag, bandHalf + 2);
-  ctx.lineTo(diag, bandHalf + 2);
-  ctx.stroke();
-
-  // Texto central principal (Nombre dinámico del álbum) con borde oscuro y sombra de alto contraste
-  ctx.shadowColor   = 'rgba(0, 0, 0, 0.85)';
-  ctx.shadowBlur    = isVideoMode ? 10 : 8;
-  ctx.shadowOffsetX = 1.5;
-  ctx.shadowOffsetY = 1.5;
-
-  ctx.lineWidth   = Math.max(isVideoMode ? 3.8 : 2.6, bigSize * 0.11);
-  ctx.strokeStyle = isVideoMode ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.65)';
-  ctx.strokeText(mainCenterText, 0, 0);
-
-  ctx.fillStyle = isVideoMode ? 'rgba(255, 255, 255, 0.78)' : 'rgba(255, 255, 255, 0.68)';
-  ctx.fillText(mainCenterText, 0, 0);
-
-  // Sub-bandas superior e inferior en letras chicas con "Ciancia Producciones"
-  const subSize = Math.max(isVideoMode ? 15 : 10, Math.round(bigSize * (isVideoMode ? 0.47 : 0.45)));
-  ctx.font = `800 ${subSize}px "Inter", "Arial Black", sans-serif`;
+  // 2b. Título central suave y compacto (~32% más chico, sin contorno negro grueso)
+  let bigSize = Math.max(13, Math.round(minDim / 19));
+  ctx.font = `700 ${bigSize}px "Inter", system-ui, -apple-system, sans-serif`;
   if ('letterSpacing' in ctx) {
-    ctx.letterSpacing = `${Math.max(2, Math.round(subSize * 0.22))}px`;
+    ctx.letterSpacing = `${Math.max(1.5, Math.round(bigSize * 0.1))}px`;
   }
-  ctx.lineWidth   = Math.max(isVideoMode ? 2.4 : 1.8, subSize * 0.15);
-  ctx.strokeStyle = isVideoMode ? 'rgba(0, 0, 0, 0.70)' : 'rgba(0, 0, 0, 0.58)';
-  ctx.strokeText(smallDiagonalText, 0, bigSize * 1.75);
-  ctx.strokeText(smallDiagonalText, 0, -bigSize * 1.75);
 
-  ctx.fillStyle = isVideoMode ? 'rgba(255, 255, 255, 0.64)' : 'rgba(255, 255, 255, 0.52)';
-  ctx.fillText(smallDiagonalText, 0, bigSize * 1.75);
-  ctx.fillText(smallDiagonalText, 0, -bigSize * 1.75);
+  const maxCenterWidth = Math.min(diag * 0.56, W * 0.78);
+  const measuredCenter = ctx.measureText(mainCenterText).width;
+  if (measuredCenter > maxCenterWidth && measuredCenter > 0) {
+    bigSize = Math.max(11, Math.floor(bigSize * (maxCenterWidth / measuredCenter)));
+    ctx.font = `700 ${bigSize}px "Inter", system-ui, -apple-system, sans-serif`;
+    if ('letterSpacing' in ctx) {
+      ctx.letterSpacing = `${Math.max(1, Math.round(bigSize * 0.08))}px`;
+    }
+  }
+
+  ctx.shadowColor   = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur    = 4;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle     = 'rgba(255, 255, 255, 0.26)';
+  ctx.fillText(mainCenterText, 0, 0);
 
   ctx.restore();
 }
@@ -618,8 +545,11 @@ function VideoViewer({ media, onClose, albumTitle = '', albumBasePrice }) {
     const video  = videoRef.current;
     if (!canvas) return;
     const rect = (video || canvas).getBoundingClientRect();
-    const w = Math.max(640, Math.round(rect.width  || 850));
-    const h = Math.max(360, Math.round(rect.height || 480));
+    const rawW = rect.width  || 850;
+    const rawH = rect.height || 480;
+    const minScale = rawW < 640 ? 640 / rawW : 1;
+    const w = Math.max(1, Math.round(rawW * minScale));
+    const h = Math.max(1, Math.round(rawH * minScale));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width  = w;
       canvas.height = h;
@@ -717,12 +647,13 @@ function VideoViewer({ media, onClose, albumTitle = '', albumBasePrice }) {
           loop
           playsInline
           onLoadedMetadata={paintVideoWatermark}
+          onLoadedData={paintVideoWatermark}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onContextMenu={blockMenu}
         />
 
-        {/* Capa <canvas> de Seguridad Multimedia Anti-IA (entramado denso + ondas guilloché + doble marca de agua agrandada) */}
+        {/* Capa <canvas> de Seguridad Multimedia (entramado sutil + marca de agua limpia) */}
         <canvas
           ref={watermarkCanvasRef}
           onContextMenu={blockMenu}
@@ -748,7 +679,7 @@ function VideoViewer({ media, onClose, albumTitle = '', albumBasePrice }) {
         )}
 
         {/* Controles */}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 flex items-center gap-3">
+        <div className="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/80 to-transparent p-4 flex items-center gap-3">
           <button onClick={togglePlay} className="p-2 bg-neon-green text-black rounded-full hover:shadow-neon-sm transition-shadow">
             {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
           </button>
