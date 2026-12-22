@@ -38,8 +38,6 @@ export default function MediaCard({
   const [priceDraft, setPriceDraft]    = useState(itemPrice);
   const [priceSavedFlash, setPriceSavedFlash] = useState(false);
   const resolvedAlbumTitle = (albumTitle || media.albumTitle || '').trim();
-  const resolvedLogoUrl = media.eventLogoUrl || albumLogoUrl || '';
-  const resolvedLogoPublicId = media.eventLogoPublicId || albumLogoPublicId || '';
 
   useEffect(() => {
     setPriceDraft(Number(media.price) || defaultAlbumPrice);
@@ -68,10 +66,8 @@ export default function MediaCard({
     setLoaded(false);
 
     const lowResSrc = getLowResSampleUrl(media.thumb || media.url, {
-      width:             CARD_MAX_DIM,
-      quality:           55,
-      eventLogoPublicId: resolvedLogoPublicId,
-      eventLogoUrl:      resolvedLogoUrl,
+      width:   CARD_MAX_DIM,
+      quality: 55,
     });
 
     if (!lowResSrc) return;
@@ -116,7 +112,7 @@ export default function MediaCard({
     return () => {
       cancelled = true;
     };
-  }, [media.id, media.thumb, media.url, resolvedAlbumTitle, resolvedLogoPublicId, resolvedLogoUrl, isVideo]);
+  }, [media.id, media.thumb, media.url, resolvedAlbumTitle, isVideo]);
 
   return (
     <div

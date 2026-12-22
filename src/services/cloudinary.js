@@ -131,22 +131,14 @@ function buildResult(data, isVideo, { eventLogoPublicId = '', eventLogoUrl = '' 
     ? secure_url
     : buildImageUrl(public_id, 'w_3840,h_3840,c_limit,f_auto,q_auto:best');
 
-  // Transformación opcional de marca de agua del evento para la muestra pública
-  const watermarkTransform = (!isVideo && !isPdf)
-    ? buildCloudinaryWatermarkTransform({ eventLogoPublicId, eventLogoUrl })
-    : '';
-
+  // Muestra en baja resolución para grillas y visor público con lupa (máx 800px, comprimida q_55).
+  // No incrusta overlay rectangular de logo del evento: la marca de agua limpia se aplica en <canvas>.
   const baseThumbTransform = 'w_800,h_800,c_limit,q_55,f_auto';
-  const fullThumbTransform = watermarkTransform
-    ? `${baseThumbTransform}/${watermarkTransform}`
-    : baseThumbTransform;
-
-  // Muestra en baja resolución para grillas y visor público con lupa (máx 800px, comprimida q_55 + logo del evento)
   const thumb = isVideo
     ? buildVideoThumb(public_id)
     : isPdf
       ? secure_url
-      : buildImageUrl(public_id, fullThumbTransform);
+      : buildImageUrl(public_id, baseThumbTransform);
 
   return {
     publicId:     public_id,
@@ -196,27 +188,18 @@ function stripCloudinaryTransforms(rest) {
 /**
  * Transforma cualquier URL de imagen (Cloudinary o externa) en una muestra de baja
  * resolución y alta compresión para el catálogo público y el visor con lupa.
- * Si se provee `eventLogoPublicId` o `eventLogoUrl` (o si la URL ya tenía `l_...`),
- * aplica la capa de marca de agua dinámica de Cloudinary (`fl_layer_apply,g_center,o_35`).
- * Nunca expone la resolución original en el frontend público.
+ * Descarta cualquier overlay rectangular previo (`l_...`) para que la imagen se vea nítida
+ * bajo la marca de agua limpia de `<canvas>`. Nunca expone la resolución original.
  */
-export function getLowResSampleUrl(rawUrl, { width = 800, quality = 55, eventLogoPublicId = '', eventLogoUrl = '' } = {}) {
+export function getLowResSampleUrl(rawUrl, { width = 800, quality = 55 } = {}) {
   if (!rawUrl || typeof rawUrl !== 'string') return '';
 
-  // 1) Si es una imagen alojada en Cloudinary, forzamos transformación w_{width},q_{quality},f_auto (+ overlay si aplica)
+  // 1) Si es una imagen alojada en Cloudinary, forzamos transformación w_{width},q_{quality},f_auto sin overlays de logo
   if (rawUrl.includes('res.cloudinary.com') && rawUrl.includes('/image/upload/')) {
     const [prefix, rest] = rawUrl.split('/image/upload/');
     if (rest) {
-      // Preservar overlay existente si la URL ya lo traía estampado en thumb
-      const existingOverlayMatch = rest.match(/(l_[^/]+(?:\/[^/]+)?\/fl_layer_apply[^/]*)/);
-      const explicitWatermark = buildCloudinaryWatermarkTransform({ eventLogoPublicId, eventLogoUrl });
-      const watermarkLayer = explicitWatermark || (existingOverlayMatch ? existingOverlayMatch[1] : '');
-
       const cleanPath = stripCloudinaryTransforms(rest);
-      const transformChain = watermarkLayer
-        ? `w_${width},h_${width},c_limit,q_${quality},f_auto/${watermarkLayer}`
-        : `w_${width},h_${width},c_limit,q_${quality},f_auto`;
-
+      const transformChain = `w_${width},h_${width},c_limit,q_${quality},f_auto`;
       return `${prefix}/image/upload/${transformChain}/${cleanPath}`;
     }
   }

@@ -255,8 +255,6 @@ function PhotoMagnifier({ media, onClose, albumTitle = '', albumLogoUrl = '', al
   const inCart    = items.some(i => i.id === media.id);
   const itemPrice = Number(media.price) || Number(albumBasePrice) || (media.type === 'video' ? 3000 : 2000);
   const resolvedAlbumTitle = (albumTitle || media.albumTitle || '').trim();
-  const resolvedLogoUrl = media.eventLogoUrl || albumLogoUrl || '';
-  const resolvedLogoPublicId = media.eventLogoPublicId || albumLogoPublicId || '';
 
   // Carga en memoria (sin etiqueta <img> en el DOM) usando siempre URL de muestra comprimida (w_850, q_55)
   useEffect(() => {
@@ -265,10 +263,8 @@ function PhotoMagnifier({ media, onClose, albumTitle = '', albumLogoUrl = '', al
     imgObjRef.current = null;
 
     const sampleSrc = getLowResSampleUrl(media.thumb || media.url, {
-      width:             MAX_SAMPLE_DIM,
-      quality:           55,
-      eventLogoPublicId: resolvedLogoPublicId,
-      eventLogoUrl:      resolvedLogoUrl,
+      width:   MAX_SAMPLE_DIM,
+      quality: 55,
     });
 
     const loadImg = (useCors) => {
@@ -303,7 +299,7 @@ function PhotoMagnifier({ media, onClose, albumTitle = '', albumLogoUrl = '', al
     return () => {
       cancelled = true;
     };
-  }, [media.id, media.thumb, media.url, resolvedLogoPublicId, resolvedLogoUrl]);
+  }, [media.id, media.thumb, media.url]);
 
   // ── Loop de dibujo en <canvas> ────────────────────────────────────────────
   const draw = useCallback(() => {
