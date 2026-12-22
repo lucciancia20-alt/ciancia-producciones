@@ -2,9 +2,10 @@ import React, { useEffect, useState, useRef } from 'react';
 import { collection, getDocs, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../context/AuthContext';
+import AdminLogoutButton from '../../components/AdminLogoutButton';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  BarChart3, ShoppingBag, Clock, CheckCircle2, TrendingUp, LogOut,
+  BarChart3, ShoppingBag, Clock, CheckCircle2, TrendingUp,
   Camera, Package, ChevronRight, Loader2, Eye, ExternalLink, Settings, Tag,
   Trash2, ArrowLeft, Bell, X
 } from 'lucide-react';
@@ -185,10 +186,7 @@ export default function AdminDashboard() {
               <span>Volver a la Tienda</span>
             </Link>
             <span className="text-gray-400 text-sm hidden sm:block">{user?.email}</span>
-            <button onClick={handleLogout} className="flex items-center gap-1.5 text-gray-400 hover:text-red-400 transition-colors text-sm px-2 py-1">
-              <LogOut className="w-4 h-4" />
-              Salir
-            </button>
+            <AdminLogoutButton onConfirmLogout={handleLogout} />
           </div>
         </div>
       </div>

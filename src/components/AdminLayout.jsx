@@ -2,8 +2,9 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  ArrowLeft, Camera, Package, Settings, ExternalLink, LogOut, Tag,
+  ArrowLeft, Camera, Package, Settings, ExternalLink, Tag,
 } from 'lucide-react';
+import AdminLogoutButton from './AdminLogoutButton';
 
 export default function AdminLayout({ children }) {
   const location = useLocation();
@@ -93,15 +94,7 @@ export default function AdminLayout({ children }) {
 
               <span className="text-gray-500 hidden xl:inline">{user?.email}</span>
 
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                title="Cerrar sesión"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Salir</span>
-              </button>
+              <AdminLogoutButton onConfirmLogout={handleLogout} hideLabelOnMobile />
             </div>
           </div>
         </header>
